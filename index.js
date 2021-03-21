@@ -6,6 +6,7 @@ const reigster = require('./routes/registration');
 const login = require('./routes/loginauth');
 const testapi = require('./routes/testapi');
 const download = require('./routes/download');
+const posterScrapper = require('./routes/poster-scrapper');
 const app = express();
 
 
@@ -24,6 +25,7 @@ app.use(reigster);
 app.use(login);
 app.use(testapi);
 app.use(download);
+app.use(posterScrapper);
 const port = process.env.Port || 9000;
 //app.listen(port);
 app.listen(port, '0.0.0.0', function() {

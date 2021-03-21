@@ -2,7 +2,6 @@ const express = require('express');
 const WebTorrent = require('webtorrent');
 const fs = require('fs')
 const path = require('path')
-var torrentStream = require('torrent-stream');
 const app = express();
 
 var client = new WebTorrent()
