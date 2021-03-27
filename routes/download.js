@@ -1,25 +1,20 @@
 const express = require('express');
 const WebTorrent = require('webtorrent');
-const PirateBay = require('thepiratebay');
 const fs = require('fs')
 const path = require('path');
 const app = express();
 app.use(express.json());
-//const getTorrentLink = require('../util-services/megnatic-link-generator');
 var client = new WebTorrent()
 
 //var magnetURI = 'magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fsintel.torrent';
-var magnetURI = 'magnet:?xt=urn:btih:f93ff5b73779cdef6dcbc519dbff520c25408992&dn=The.Neighborhood.S02E12.HDTV.x264-SVA%5Beztv%5D.mkv%5Beztv%5D&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A80&tr=udp%3A%2F%2Fglotorrents.pw%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969';
-  var file = {};
+//var magnetURI = 'magnet:?xt=urn:btih:f93ff5b73779cdef6dcbc519dbff520c25408992&dn=The.Neighborhood.S02E12.HDTV.x264-SVA%5Beztv%5D.mkv%5Beztv%5D&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A80&tr=udp%3A%2F%2Fglotorrents.pw%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969';
+var magnetURI = 'magnet:?xt=urn:btih:182B1965ADF9DCD3CDAE27C68DE9E810CEF75346&dn=undefined&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2920%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.pirateparty.gr%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.cyberia.is%3A6969%2Fannounce';  
+var file = {};
   client.add(magnetURI, function (torrent) {
-    
     torrent.files.forEach(function(data) {
-
-			/* files.push({
-				name: data.name,
-				length: data.length
-      }); */
-      if (data.name.endsWith('.mkv')) {
+		console.log('torrent is getting ready');
+      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
+		  console.log('formt match as mkv/mp4');
         file = data;
       }
     
@@ -103,13 +98,8 @@ app.get('/downloadblob', (req, res)=>{
 //stream torrent file
 
 app.get('/videos', function(req, res) {
-
-  console.log(req.headers);
-  //console.log(file);
+  //console.log('file',file);
   let range = req.headers.range;
-
-	console.log(range);
-
 	//
 	//	6.	Make sure the browser ask for a range to be sent.
 	//
