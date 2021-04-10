@@ -32,7 +32,7 @@ app.get('/list-of-movie', (req, res) => {
     console.log('torrentddddddd', listOfMovies);
     listOfMovies.forEach((movieArray) => {
       listOfMoviePoster.moviesPoster.forEach(poster => {
-        if (movieArray[0].title.includes(poster.name)) {
+        if (movieArray[0].title.includes(poster.name.slice(0, 6))) {
           movieArray[0].image = poster.poster;
           console.log('itm matched');
         }
