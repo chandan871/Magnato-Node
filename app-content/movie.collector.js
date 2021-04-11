@@ -21,7 +21,7 @@ exports.moviesPoster = [
     {poster: 'https://upload.wikimedia.org/wikipedia/en/2/2e/Honest_Thief_poster.jpg', name: 'Honest Thief'},
     {poster: 'https://upload.wikimedia.org/wikipedia/en/4/4e/Wonder_Woman_1984.png', name: 'Wonder woman 1984'},
     {poster: 'https://upload.wikimedia.org/wikipedia/en/0/0d/Avengers_Endgame_poster.jpg', name: 'Avenger End Game'},
-    {poster: 'https://i.redd.it/8c6tacpuh3651.jpg', name: 'Zack Snyders Justice League'},
+    {poster: 'https://upload.wikimedia.org/wikipedia/en/6/60/Zack_Snyder%27s_Justice_League.png', name: 'Zack.Snyders.Justice.League.2021.HDRip.XviD.AC3-EVO'},
     {poster: 'https://upload.wikimedia.org/wikipedia/en/e/ea/Raya_and_the_Last_Dragon.png', name: 'Raya and the Last Dragon'},
     {poster: 'https://upload.wikimedia.org/wikipedia/en/2/2a/Greenland_%28film%29.png', name:'Greenland'},
     {poster: 'https://upload.wikimedia.org/wikipedia/en/9/95/Soul_Poster.jpeg', name:'Soul'},
