@@ -60,7 +60,10 @@ app.get('/list-of-movie', (req, res) => {
   })
 
   app.get('/movie-details', (req, res) => {
-    MovieInfo.getFull('tt12361974').then((trendingMovies) => {
+    console.log('passed from ui',res);
+    const searchQuery = req.query.imdbId;
+    console.log('passed from ui',searchQuery);
+    MovieInfo.getFull(searchQuery).then((trendingMovies) => {
       res.status(200).json({'success' : true, 'searchResult': trendingMovies});
     }).catch((error) => {
       console.log(error);
