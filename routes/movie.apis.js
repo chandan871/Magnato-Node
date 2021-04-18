@@ -2,11 +2,14 @@ const express = require('express');
 var PosterScraper = require('images-scraper');
 const MovieInfo = require('imdb-scrapper');
 const TorrentSearchApi = require('torrent-search-api');
+const WebTorrent = require('webtorrent');
+const _ = require('lodash'); 
 const homeMovies = require('../app-content/movie.collector');
 const listOfMoviePoster = require('../app-content/movie.collector');
 const app = express();
 app.use(express.json()); 
 TorrentSearchApi.enableProvider('ThePirateBay');
+var client = new WebTorrent()
 
 const google = new PosterScraper({
   puppeteer: {
@@ -16,6 +19,8 @@ const google = new PosterScraper({
 });
 
 const listOfMovies = [];
+let file = {};
+let magnetURI;
 
 buildMoview = () => {
     homeMovies.moviews.forEach((movie) => {
@@ -28,13 +33,10 @@ buildMoview = () => {
 buildMoview();
 
 app.get('/list-of-movie', (req, res) => {
-    console.log('torrentddddddd', homeMovies);
-    console.log('torrentddddddd', listOfMovies);
     listOfMovies.forEach((movieArray) => {
       listOfMoviePoster.moviesPoster.forEach(poster => {
         if (movieArray[0].title.includes(poster.name.slice(0, 6))) {
           movieArray[0].image = poster.poster;
-          console.log('itm matched');
         }
       });
     })
@@ -71,17 +73,21 @@ app.get('/list-of-movie', (req, res) => {
     //MovieInfo.simpleSearch('new world').then(val=>console.log(val));
   })
 
-// https://www.google.com/search?q=cat
+// http://localhost:9000/search?searchquery=id
   app.get('/search', (request, response) => {
     const searchQuery = request.query.searchquery;
     if(searchQuery != null){
       try {
         (async () => {
           //const posterResults = await google.scrape(searchQuery, 1);
-          //const torrentResult = await TorrentSearchApi.search(movie, '', 2);
-          let [someResult, anotherResult] = await Promise.all([google.scrape(searchQuery, 1), TorrentSearchApi.search(searchQuery, '', 2)]);
-          console.log('results', [someResult, anotherResult]);
-          response.status(200).json({'successs': true, searchResult: someResult, torrentRes: anotherResult});
+          const torrentResult = await TorrentSearchApi.search(searchQuery, '', 2);
+          // let [someResult, anotherResult] = await Promise.all([google.scrape(searchQuery, 1), TorrentSearchApi.search(searchQuery, '', 2)]);
+          // console.log('results', [someResult, anotherResult]);
+          // response.status(200).json({'successs': true, searchResult: someResult, torrentRes: anotherResult});
+          response.status(200).json({'successs': true, torrentRes: torrentResult});
+          //checkTorrentClientStatus();
+          //addTorrent(torrentResult[0].magnet);
+          magnetURI = torrentResult[0].magnet;
         })(); 
       } catch (error) {
         console.log(error);
@@ -91,5 +97,78 @@ app.get('/list-of-movie', (req, res) => {
       response.end();
     }
 });
+
+app.get('/set-torrent', (request, response) => {
+  const imdbId = request.query.mediaId;
+        console.log('passing',magnetURI);
+  client.add(magnetURI, function (torrent) {
+    torrent.files.forEach(function(data) {
+		console.log('torrent is getting ready from movie api');
+      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
+		  console.log('formt match as mkv/mp4 from movie api');
+        file = data;
+      }
+    
+  });
+});
+if (!_.isEmpty(file)) {
+  response.status(200).json({'successs': true});
+} else {
+  response.status(200).json({'successs': false});
+}
+});
+
+//stream torrent file
+
+app.get('/media-source', function(req, res) {
+  //console.log('file',file);
+  let range = req.headers.range;
+	if(!range)
+	{
+		let err = new Error("Wrong range");
+			err.status = 416;
+	}
+	let positions = range.replace(/bytes=/, "").split("-");
+	let start = parseInt(positions[0], 10);
+	let file_size = file.length;
+	let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
+	let chunksize = (end - start) + 1;
+	let head = {
+		"Content-Range": "bytes " + start + "-" + end + "/" + file_size,
+		"Accept-Ranges": "bytes",
+		"Content-Length": chunksize,
+		"Content-Type": "video/webm"
+	}
+	res.writeHead(206, head);
+	let stream_position = {
+		start: start,
+		end: end
+	}
+	let stream = file.createReadStream(stream_position)
+	stream.pipe(res);
+});
+
+const addTorrent = (magnetURI) => {
+  console.log(magnetURI);
+  client.add(magnetURI, function (torrent) {
+    torrent.files.forEach(function(data) {
+		console.log('torrent is getting ready from movie api');
+      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
+		  console.log('formt match as mkv/mp4 from movie api');
+        file = data;
+      }
+    
+  });
+});
+}
+
+const checkTorrentClientStatus = () => {
+  if (!_.isEmpty(file)) {
+    console.log(file);
+    client.remove(file, (err) => {
+      console.log(err);
+    })
+  }
+}
 
   module.exports = app;
