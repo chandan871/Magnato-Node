@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs')
+const path = require('path')
 var PosterScraper = require('images-scraper');
 const MovieInfo = require('imdb-scrapper');
 const TorrentSearchApi = require('torrent-search-api');
@@ -32,6 +34,20 @@ buildMoview = () => {
   }
 buildMoview();
 
+const addTorrent = (magnetURI) => {
+  console.log('torrent added',magnetURI);
+  client.add(magnetURI, function (torrent) {
+    torrent.files.forEach(function(data) {
+		console.log('torrent is getting ready from movie api');
+      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
+		  console.log('formt match as mkv/mp4 from movie api');
+        file = data;
+      }
+    
+  });
+});
+}
+
 app.get('/list-of-movie', (req, res) => {
     listOfMovies.forEach((movieArray) => {
       listOfMoviePoster.moviesPoster.forEach(poster => {
@@ -62,9 +78,7 @@ app.get('/list-of-movie', (req, res) => {
   })
 
   app.get('/movie-details', (req, res) => {
-    console.log('passed from ui',res);
     const searchQuery = req.query.imdbId;
-    console.log('passed from ui',searchQuery);
     MovieInfo.getFull(searchQuery).then((trendingMovies) => {
       res.status(200).json({'success' : true, 'searchResult': trendingMovies});
     }).catch((error) => {
@@ -86,8 +100,8 @@ app.get('/list-of-movie', (req, res) => {
           // response.status(200).json({'successs': true, searchResult: someResult, torrentRes: anotherResult});
           response.status(200).json({'successs': true, torrentRes: torrentResult});
           //checkTorrentClientStatus();
-          //addTorrent(torrentResult[0].magnet);
-          magnetURI = torrentResult[0].magnet;
+          addTorrent(torrentResult[0].magnet);
+          //let magnetURI = torrentResult[0].magnet;
         })(); 
       } catch (error) {
         console.log(error);
@@ -99,18 +113,6 @@ app.get('/list-of-movie', (req, res) => {
 });
 
 app.get('/set-torrent', (request, response) => {
-  const imdbId = request.query.mediaId;
-        console.log('passing',magnetURI);
-  client.add(magnetURI, function (torrent) {
-    torrent.files.forEach(function(data) {
-		console.log('torrent is getting ready from movie api');
-      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
-		  console.log('formt match as mkv/mp4 from movie api');
-        file = data;
-      }
-    
-  });
-});
 if (!_.isEmpty(file)) {
   response.status(200).json({'successs': true});
 } else {
@@ -122,45 +124,57 @@ if (!_.isEmpty(file)) {
 
 app.get('/media-source', function(req, res) {
   //console.log('file',file);
-  let range = req.headers.range;
-	if(!range)
-	{
-		let err = new Error("Wrong range");
-			err.status = 416;
-	}
-	let positions = range.replace(/bytes=/, "").split("-");
+  // let range = req.headers.range;
+	// if(!range)
+	// {
+	// 	let err = new Error("Wrong range");
+	// 		err.status = 416;
+	// }
+	// let positions = range.replace(/bytes=/, "").split("-");
+	// let start = parseInt(positions[0], 10);
+	// let file_size = file.length;
+	// let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
+	// let chunksize = (end - start) + 1;
+	// let head = {
+	// 	"Content-Range": "bytes " + start + "-" + end + "/" + file_size,
+	// 	"Accept-Ranges": "bytes",
+	// 	"Content-Length": chunksize,
+	// 	"Content-Type": "video/webm"
+	// }
+	// res.writeHead(206, head);
+	// let stream_position = {
+	// 	start: start,
+	// 	end: end
+	// }
+	// let stream = file.createReadStream(stream_position)
+	// stream.pipe(res);
+	const range = req.headers.range
+	console.log(range);
+	
+	if (range) {
+		let positions = range.replace(/bytes=/, "").split("-");
 	let start = parseInt(positions[0], 10);
 	let file_size = file.length;
 	let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
 	let chunksize = (end - start) + 1;
-	let head = {
-		"Content-Range": "bytes " + start + "-" + end + "/" + file_size,
-		"Accept-Ranges": "bytes",
-		"Content-Length": chunksize,
-		"Content-Type": "video/webm"
-	}
-	res.writeHead(206, head);
-	let stream_position = {
-		start: start,
-		end: end
-	}
-	let stream = file.createReadStream(stream_position)
-	stream.pipe(res);
+		const media = file.createReadStream({start, end})
+		const head = {
+			'Content-Range': `bytes ${start}-${end}/${file_size}`,
+			'Accept-Ranges': 'bytes',
+			'Content-Length': chunksize,
+			'Content-Type': 'video/webm',
+		}
+		res.writeHead(206, head)
+		media.pipe(res)
+	} else {
+		const head = {
+			'Content-Length': file_size,
+			'Content-Type': 'video/webm',
+		}
+		res.writeHead(200, head)
+		fs.createReadStream(file).pipe(res)
+    }
 });
-
-const addTorrent = (magnetURI) => {
-  console.log(magnetURI);
-  client.add(magnetURI, function (torrent) {
-    torrent.files.forEach(function(data) {
-		console.log('torrent is getting ready from movie api');
-      if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
-		  console.log('formt match as mkv/mp4 from movie api');
-        file = data;
-      }
-    
-  });
-});
-}
 
 const checkTorrentClientStatus = () => {
   if (!_.isEmpty(file)) {
