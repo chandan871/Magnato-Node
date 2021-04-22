@@ -23,6 +23,8 @@ const google = new PosterScraper({
 const listOfMovies = [];
 let file = {};
 let magnetURI;
+mediaplayBackCount = 0;
+let currentPlayingMediaName ='';
 
 buildMoview = () => {
     homeMovies.moviews.forEach((movie) => {
@@ -40,7 +42,7 @@ const addTorrent = (magnetURI) => {
     torrent.files.forEach(function(data) {
 		console.log('torrent is getting ready from movie api');
       if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
-		  console.log('formt match as mkv/mp4 from movie api');
+		  console.log('formt match and playing', data.name);
         file = data;
       }
     
@@ -102,6 +104,8 @@ app.get('/list-of-movie', (req, res) => {
           //checkTorrentClientStatus();
           addTorrent(torrentResult[0].magnet);
           //let magnetURI = torrentResult[0].magnet;
+          mediaplayBackCount++;
+          currentPlayingMediaName = torrentResult[0].title;
         })(); 
       } catch (error) {
         console.log(error);
@@ -113,9 +117,14 @@ app.get('/list-of-movie', (req, res) => {
 });
 
 app.get('/set-torrent', (request, response) => {
-if (!_.isEmpty(file)) {
-  response.status(200).json({'successs': true});
-} else {
+  //const updated = request.query.searchquery;
+  console.log('currentmedia', currentPlayingMediaName, 'mediaplayBackCount', mediaplayBackCount);
+  console.log('check condition', !_.isEmpty(file) && !currentPlayingMediaName.includes(file.name.slice(0, 6)))
+  if (!_.isEmpty(file) && mediaplayBackCount <=1) {
+    response.status(200).json({'successs': true});
+  } if (!_.isEmpty(file) && currentPlayingMediaName.includes(file.name.slice(0, 6))) {
+    response.status(200).json({'successs': true});
+  } else {
   response.status(200).json({'successs': false});
 }
 });
@@ -123,57 +132,60 @@ if (!_.isEmpty(file)) {
 //stream torrent file
 
 app.get('/media-source', function(req, res) {
-  //console.log('file',file);
-  // let range = req.headers.range;
-	// if(!range)
-	// {
-	// 	let err = new Error("Wrong range");
-	// 		err.status = 416;
-	// }
-	// let positions = range.replace(/bytes=/, "").split("-");
-	// let start = parseInt(positions[0], 10);
-	// let file_size = file.length;
-	// let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
-	// let chunksize = (end - start) + 1;
-	// let head = {
-	// 	"Content-Range": "bytes " + start + "-" + end + "/" + file_size,
-	// 	"Accept-Ranges": "bytes",
-	// 	"Content-Length": chunksize,
-	// 	"Content-Type": "video/webm"
-	// }
-	// res.writeHead(206, head);
-	// let stream_position = {
-	// 	start: start,
-	// 	end: end
-	// }
-	// let stream = file.createReadStream(stream_position)
-	// stream.pipe(res);
-	const range = req.headers.range
-	console.log(range);
-	
-	if (range) {
-		let positions = range.replace(/bytes=/, "").split("-");
+  console.log('playing',file.name);
+  console.log('playing from URI',file.id);
+  console.log('playing from URI',file.imdb);  
+  //console.log('whole  playing',file);
+  let range = req.headers.range;
+	if(!range)
+	{
+		let err = new Error("Wrong range");
+			err.status = 416;
+	}
+	let positions = range.replace(/bytes=/, "").split("-");
 	let start = parseInt(positions[0], 10);
 	let file_size = file.length;
 	let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
 	let chunksize = (end - start) + 1;
-		const media = file.createReadStream({start, end})
-		const head = {
-			'Content-Range': `bytes ${start}-${end}/${file_size}`,
-			'Accept-Ranges': 'bytes',
-			'Content-Length': chunksize,
-			'Content-Type': 'video/webm',
-		}
-		res.writeHead(206, head)
-		media.pipe(res)
-	} else {
-		const head = {
-			'Content-Length': file_size,
-			'Content-Type': 'video/webm',
-		}
-		res.writeHead(200, head)
-		fs.createReadStream(file).pipe(res)
-    }
+	let head = {
+		"Content-Range": "bytes " + start + "-" + end + "/" + file_size,
+		"Accept-Ranges": "bytes",
+		"Content-Length": chunksize,
+		"Content-Type": "video/webm"
+	}
+	res.writeHead(206, head);
+	let stream_position = {
+		start: start,
+		end: end
+	}
+	let stream = file.createReadStream(stream_position)
+	stream.pipe(res);
+	// const range = req.headers.range
+	// console.log(range);
+	
+	// if (range) {
+	// 	let positions = range.replace(/bytes=/, "").split("-");
+	// let start = parseInt(positions[0], 10);
+	// let file_size = file.length;
+	// let end = positions[1] ? parseInt(positions[1], 10) : file_size - 1;
+	// let chunksize = (end - start) + 1;
+	// 	const media = file.createReadStream({start, end})
+	// 	const head = {
+	// 		'Content-Range': `bytes ${start}-${end}/${file_size}`,
+	// 		'Accept-Ranges': 'bytes',
+	// 		'Content-Length': chunksize,
+	// 		'Content-Type': 'video/webm',
+	// 	}
+	// 	res.writeHead(206, head)
+	// 	media.pipe(res)
+	// } else {
+	// 	const head = {
+	// 		'Content-Length': file_size,
+	// 		'Content-Type': 'video/webm',
+	// 	}
+	// 	res.writeHead(200, head)
+	// 	fs.createReadStream(file).pipe(res)
+  //   }
 });
 
 const checkTorrentClientStatus = () => {
