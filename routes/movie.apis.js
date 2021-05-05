@@ -96,16 +96,19 @@ app.get('/list-of-movie', (req, res) => {
       try {
         (async () => {
           //const posterResults = await google.scrape(searchQuery, 1);
-          const torrentResult = await TorrentSearchApi.search(searchQuery, '', 2);
+          const torrentResult = await TorrentSearchApi.search(searchQuery, '', 10);
           // let [someResult, anotherResult] = await Promise.all([google.scrape(searchQuery, 1), TorrentSearchApi.search(searchQuery, '', 2)]);
           // console.log('results', [someResult, anotherResult]);
           // response.status(200).json({'successs': true, searchResult: someResult, torrentRes: anotherResult});
+          const torrentHtmlDetail = await TorrentSearchApi.getTorrentDetails(torrentResult[0]);
+          console.log(torrentHtmlDetail);
           response.status(200).json({'successs': true, torrentRes: torrentResult});
           //checkTorrentClientStatus();
-          addTorrent(torrentResult[0].magnet);
+          const torrentClient = filterTorrentBySize(torrentResult)[0];
+          addTorrent(torrentClient.magnet);
           //let magnetURI = torrentResult[0].magnet;
           mediaplayBackCount++;
-          currentPlayingMediaName = torrentResult[0].title;
+          currentPlayingMediaName = torrentClient.title;
         })(); 
       } catch (error) {
         console.log(error);
@@ -119,10 +122,10 @@ app.get('/list-of-movie', (req, res) => {
 app.get('/set-torrent', (request, response) => {
   //const updated = request.query.searchquery;
   console.log('currentmedia', currentPlayingMediaName, 'mediaplayBackCount', mediaplayBackCount);
-  console.log('check condition', !_.isEmpty(file) && !currentPlayingMediaName.includes(file.name.slice(0, 6)))
+  console.log('check condition', !_.isEmpty(file) && !currentPlayingMediaName.includes(file.name.replace(/\./g,' ').slice(0, 6)))
   if (!_.isEmpty(file) && mediaplayBackCount <=1) {
     response.status(200).json({'successs': true});
-  } if (!_.isEmpty(file) && currentPlayingMediaName.includes(file.name.slice(0, 6))) {
+  } if (!_.isEmpty(file) && currentPlayingMediaName.replace(/\./g,' ').includes(file.name.replace(/\./g,' ').slice(0, 6))) {
     response.status(200).json({'successs': true});
   } else {
   response.status(200).json({'successs': false});
@@ -132,9 +135,7 @@ app.get('/set-torrent', (request, response) => {
 //stream torrent file
 
 app.get('/media-source', function(req, res) {
-  console.log('playing',file.name);
-  console.log('playing from URI',file.id);
-  console.log('playing from URI',file.imdb);  
+  console.log('playing',file.name); 
   //console.log('whole  playing',file);
   let range = req.headers.range;
 	if(!range)
@@ -197,4 +198,21 @@ const checkTorrentClientStatus = () => {
   }
 }
 
+const filterTorrentBySize = (torrentArray) => {
+  let filteredTorrent = _.filter(
+    torrentArray, function(item) {
+       return (filterBySize(item.size) < 22 || filterBySize.length > 3) && (item.title.indexOf("CAM") == -1);
+    });
+  console.log(filteredTorrent);
+  return filteredTorrent;
+}
+const filterBySize = (size) => {
+  let numb = size.match(/\d/g);
+  return numb.join("");
+}
   module.exports = app;
+
+  //.mkv file are supported which are less than 1gb
+  //create a filter function to get torrent which are playable
+  //mkv files < 1gb, mp4, br/bd rip, works
+  //create a button in UI as play in HD, and filter mp4 torrents using 
