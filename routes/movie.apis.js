@@ -25,6 +25,7 @@ let file = {};
 let magnetURI;
 mediaplayBackCount = 0;
 let currentPlayingMediaName ='';
+let clientSearchQuery = '';
 
 buildMoview = () => {
     homeMovies.moviews.forEach((movie) => {
@@ -37,12 +38,12 @@ buildMoview = () => {
 buildMoview();
 
 const addTorrent = (magnetURI) => {
-  console.log('torrent added',magnetURI);
+  //console.log('torrent added',magnetURI);
   client.add(magnetURI, function (torrent) {
     torrent.files.forEach(function(data) {
 		console.log('torrent is getting ready from movie api');
       if (data.name.endsWith('.mkv') || data.name.endsWith('.mp4')) {
-		  console.log('formt match and playing', data.name);
+		 // console.log('formt match and playing', data.name);
         file = data;
       }
     
@@ -101,7 +102,7 @@ app.get('/list-of-movie', (req, res) => {
           // console.log('results', [someResult, anotherResult]);
           // response.status(200).json({'successs': true, searchResult: someResult, torrentRes: anotherResult});
           const torrentHtmlDetail = await TorrentSearchApi.getTorrentDetails(torrentResult[0]);
-          console.log(torrentHtmlDetail);
+          //console.log(torrentHtmlDetail);
           response.status(200).json({'successs': true, torrentRes: torrentResult});
           //checkTorrentClientStatus();
           const torrentClient = filterTorrentBySize(torrentResult)[0];
@@ -121,8 +122,9 @@ app.get('/list-of-movie', (req, res) => {
 
 app.get('/set-torrent', (request, response) => {
   //const updated = request.query.searchquery;
-  console.log('currentmedia', currentPlayingMediaName, 'mediaplayBackCount', mediaplayBackCount);
-  console.log('check condition', !_.isEmpty(file) && !currentPlayingMediaName.includes(file.name.replace(/\./g,' ').slice(0, 6)))
+  //console.log('currentmedia', currentPlayingMediaName, 'mediaplayBackCount', mediaplayBackCount);
+  //console.log('check condition', !_.isEmpty(file) && !currentPlayingMediaName.includes(file.name.replace(/\./g,' ').slice(0, 6)))
+  console.log('fileeeeeee', file);
   if (!_.isEmpty(file) && mediaplayBackCount <=1) {
     response.status(200).json({'successs': true});
   } if (!_.isEmpty(file) && currentPlayingMediaName.replace(/\./g,' ').includes(file.name.replace(/\./g,' ').slice(0, 6))) {
@@ -132,10 +134,20 @@ app.get('/set-torrent', (request, response) => {
 }
 });
 
+app.get('/clear-user-activity', (req, res) => {
+  try {
+    client.destroy((error) => {
+      res.status(200).json({'successs': true, status: error});
+    })
+  } catch (error) {
+    res.status(200).json({'successs': true, status: error});
+  }
+})
+
 //stream torrent file
 
 app.get('/media-source', function(req, res) {
-  console.log('playing',file.name); 
+  //console.log('playing',file.name); 
   //console.log('whole  playing',file);
   let range = req.headers.range;
 	if(!range)
@@ -190,11 +202,13 @@ app.get('/media-source', function(req, res) {
 });
 
 const checkTorrentClientStatus = () => {
+  console.log('client', file.magnetURI);
   if (!_.isEmpty(file)) {
-    console.log(file);
-    client.remove(file, (err) => {
+    //console.log(file);
+    client.remove(file.magnetURI, (err) => {
       console.log(err);
     })
+    //client.destroy(function (error){console.log('error occured', error)});
   }
 }
 
@@ -203,7 +217,7 @@ const filterTorrentBySize = (torrentArray) => {
     torrentArray, function(item) {
        return (filterBySize(item.size) < 22 || filterBySize.length > 3) && (item.title.indexOf("CAM") == -1);
     });
-  console.log(filteredTorrent);
+  //console.log(filteredTorrent);
   return filteredTorrent;
 }
 const filterBySize = (size) => {
