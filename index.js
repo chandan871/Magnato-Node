@@ -17,10 +17,10 @@ const app = express();
         process.exit(1);
 }
  */
-/* 
+ 
 mongoose.connect('mongodb://localhost/Kantaas')
         .then(()=>{console.log('connected to monogdb');})
-        .catch((err)=>{console.log('something went wrong', err);}); */
+        .catch((err)=>{console.log('something went wrong', err);}); 
 app.use(express.json());
 app.use(cors());
 app.use(reigster);
